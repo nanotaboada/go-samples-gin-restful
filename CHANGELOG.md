@@ -44,12 +44,18 @@ This project uses famous football player names (A-Z) as release codenames:
 
 ### Added
 
+- `.github/workflows/dependabot-auto-merge.yml`: enables GitHub auto-merge
+  (squash) on Dependabot pull requests that are not semver-major updates; the
+  required `test` check still gates every merge (#331)
 - ADR-0013: Use Player-Themed Semantic Versioning
 - ADR-0014: Adopt AI-Assisted Development Workflow
 - ADR-0015: Adopt Spec-Driven Development (SDD)
 
 ### Changed
 
+- `.github/dependabot.yml`: weekly schedule; one `gomod-minor-patch` group and
+  one `github-actions` group, replacing daily per-package pull requests
+  (#331)
 - Updated `CLAUDE.md`: added missing directories (`/migrations`, `/swagger`, `/tools`, `/rest`) to the structure map, corrected `/storage` entry, expanded test naming condition/outcome lists, and documented the `embed.FS` migration pattern and `//go:build ignore` seed tools
 - Added `go mod tidy` as a sequential pre-build gate in the `/pre-commit` checklist to catch dependency drift before push
 - Upgraded Go from `1.25.0` to `1.26.2` in `go.mod`, CI/CD workflows, `Dockerfile`, and all documentation references (#266)
