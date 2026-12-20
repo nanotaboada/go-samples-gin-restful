@@ -53,6 +53,11 @@ This project uses famous football player names (A-Z) as release codenames:
 
 ### Changed
 
+- `.github/workflows/dependabot-auto-merge.yml`: auto-merge every Dependabot
+  pull request, majors included, once the required `test` check passes;
+  drop the `dependabot/fetch-metadata` step (#333)
+- `.github/dependabot.yml`: add a release cooldown to every ecosystem, 3 days
+  for patch and minor versions and 14 days for majors (#333)
 - `.github/dependabot.yml`: weekly schedule; one `gomod-minor-patch` group and
   one `github-actions` group, replacing daily per-package pull requests
   (#331)
