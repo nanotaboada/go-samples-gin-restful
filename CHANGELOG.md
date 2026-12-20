@@ -54,8 +54,8 @@ This project uses famous football player names (A-Z) as release codenames:
 ### Changed
 
 - `.github/dependabot.yml`: weekly schedule; one `gomod-minor-patch` group and
-  one `github-actions` group, replacing per-package groups and daily pull
-  requests (#331)
+  one `github-actions` group, replacing daily per-package pull requests
+  (#331)
 - Updated `CLAUDE.md`: added missing directories (`/migrations`, `/swagger`, `/tools`, `/rest`) to the structure map, corrected `/storage` entry, expanded test naming condition/outcome lists, and documented the `embed.FS` migration pattern and `//go:build ignore` seed tools
 - Added `go mod tidy` as a sequential pre-build gate in the `/pre-commit` checklist to catch dependency drift before push
 - Upgraded Go from `1.25.0` to `1.26.2` in `go.mod`, CI/CD workflows, `Dockerfile`, and all documentation references (#266)
