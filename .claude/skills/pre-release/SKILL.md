@@ -1,3 +1,11 @@
+---
+name: pre-release
+description: Prepare and tag a release (next player codename, version bump, release branch, CHANGELOG, PR, annotated tag). Run only when the user asks.
+disable-model-invocation: true
+---
+
+# Pre-release checklist
+
 Run the pre-release checklist for this project. Work through all three phases
 in order, pausing for explicit confirmation at each decision point before
 proceeding. Never create a branch, commit, tag, or push without approval.
@@ -61,15 +69,7 @@ proceeding. Never create a branch, commit, tag, or push without approval.
      - `[unreleased]` → `.../compare/vX.Y.Z-{player}...HEAD`
      - Add `[X.Y.Z - PlayerName]` → `.../compare/v{prev-tag}...vX.Y.Z-{player}`
 
-3. Show the full diff of `CHANGELOG.md` and propose this commit message:
-
-   ```bash
-   docs(changelog): prepare release notes for vX.Y.Z-{player} (#issue)
-   ```
-
-   **Wait for explicit approval before committing.**
-
-4. Run the following checks. Run steps a–c and e in parallel; step d depends
+3. Run the following checks on the uncommitted change. Run steps a–c and e in parallel; step d depends
    on the answer to the Swagger question so ask first then run if needed:
 
    a. `go fmt ./...`
@@ -82,10 +82,18 @@ proceeding. Never create a branch, commit, tag, or push without approval.
    g. If Docker is running, run `docker compose build` — must succeed. Skip with
       a note if Docker Desktop is not running.
    h. If `coderabbit` CLI is installed, run
-      `coderabbit review --type uncommitted --prompt-only`:
+      `coderabbit review --uncommitted --agent`:
       - Actionable/serious findings → stop and address before continuing.
       - Nitpick-level findings → report and continue.
       - Not installed → skip with a note.
+
+4. Show the full diff of `CHANGELOG.md` and propose this commit message:
+
+   ```bash
+   docs(changelog): prepare release notes for vX.Y.Z-{player} (#issue)
+   ```
+
+   **Wait for explicit approval before committing.**
 
 5. Propose opening a PR from `release/vX.Y.Z-{player}` into `master`.
    **Wait for explicit approval before opening.**
@@ -103,12 +111,15 @@ proceeding. Never create a branch, commit, tag, or push without approval.
    - The PR has been merged into `master`
 
 2. Once confirmed, run:
+
    ```bash
    git checkout master && git pull origin master
    ```
-   and show the resulting `git log --oneline -3`.
+
+   Show the resulting `git log --oneline -3`.
 
 3. Propose the annotated tag:
+
    ```bash
    git tag -a vX.Y.Z-{player} -m "Release X.Y.Z - PlayerName"
    ```
@@ -116,6 +127,7 @@ proceeding. Never create a branch, commit, tag, or push without approval.
    **Wait for explicit approval before creating the tag.**
 
 4. Create the tag, then propose:
+
    ```bash
    git push origin vX.Y.Z-{player}
    ```

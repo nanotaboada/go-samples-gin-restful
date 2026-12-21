@@ -4,6 +4,10 @@
       "Bash(go *)",
       "Bash(swag *)",
       "Bash(golangci-lint *)"
+    ],
+    "deny": [
+      "Read(/.env)",
+      "Edit(/.env)"
     ]
   }
 }

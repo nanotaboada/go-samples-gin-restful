@@ -1,23 +1,27 @@
 ---
 name: create-issue
-description: Draft a GitHub Issue as the spec artifact for this project's Spec-Driven Development workflow, before implementing a feature or fixing a bug.
+description: Draft a GitHub Issue (feature request or bug report) as the Spec-Driven Development spec artifact before implementing a change in this project. Use when the user wants to start a feature, report a bug, or asks to open a ticket.
 ---
 
-# Create Issue
+# Create an issue
 
-Draft a GitHub Issue using the template matching the work type.
+1. Discuss the change in Plan mode until the problem and the approach are clear.
+2. Pick the template and fill every section:
+   - Feature: `.github/ISSUE_TEMPLATE/feature_request.md` — Problem ·
+     Proposed Solution · Suggested Approach _(optional)_ · Acceptance
+     Criteria · References
+   - Bug: `.github/ISSUE_TEMPLATE/bug_report.md` — Description · Steps to
+     Reproduce · Expected Behavior · Actual Behavior · Environment ·
+     Additional Context · Possible Solution _(optional)_
+3. Write acceptance criteria as verifiable checkboxes (at minimum: behaves as
+   proposed, tests added or updated, no regressions); reference real files and
+   ADRs (`docs/adr/`).
+4. Show the draft to the user. Create it only after explicit approval, with
+   the labels in the template's `labels:` front matter:
 
-**Feature request** (`enhancement`, `go` labels):
-- **Problem**: the pain point being solved
-- **Proposed Solution**: expected behavior and functionality
-- **Suggested Approach** *(optional)*: implementation plan if known
-- **Acceptance Criteria**: at minimum — behaves as proposed, tests added/updated, no regressions
-- **References**: related issues, docs, or examples
+   ```bash
+   gh issue create --title "<title>" --label <label> --label go --body-file <draft.md>
+   ```
 
-**Bug report** (`bug`, `go` labels):
-- **Description**: clear summary of the bug
-- **Steps to Reproduce**: numbered, minimal steps
-- **Expected / Actual Behavior**: one section each
-- **Environment**: runtime versions + OS
-- **Additional Context**: logs, screenshots, stack traces
-- **Possible Solution** *(optional)*: suggested fix or workaround
+5. Use the issue number in the branch name (`type/<number>-short-description`)
+   and in the commit subject (`(#<number>)`).
