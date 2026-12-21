@@ -2,52 +2,32 @@
 
 ## Overview
 
-REST API for managing football players built with Go and Gin Web Framework. Implements CRUD operations with SQLite + GORM, in-memory caching, and Swagger documentation. Architectural decisions are documented as ADRs in `docs/adr/` — check them before proposing structural changes.
+REST API for managing football players built with Go and Gin Web Framework. Implements CRUD operations with SQLite + GORM, goose migrations, in-memory caching, and Swagger documentation.
 
 ## Structure
 
 **Layer rule**: `Routes → Controllers → Services → Data`. Never skip a layer. Controllers must not contain business logic.
 
+**Migrations**: `migrations/embed.go` embeds all `.sql` files into the binary (`//go:embed *.sql`) and `data.Connect` applies them at startup; no migration files are needed on the filesystem at runtime. Scripts in `tools/` use `//go:build ignore` and are excluded from normal builds.
+
 ## Coding Guidelines
 
 - **Pointers**: Use pointers for structs in function signatures to avoid copying
 - **Logging**: Standard `log` package (structured `slog` for new code)
-- **Migrations**: `migrations/embed.go` embeds all `.sql` files into the binary at compile time (`//go:embed *.sql`). No migration files are needed on the filesystem at runtime. Migration files use 5-digit zero-padded names (`00001_`, `00002_`).
-- **Seed tools**: scripts in `tools/` use `//go:build ignore` and are excluded from normal builds. Run individually with `go run ./tools/seed_001_starting_eleven.go` (recreates the DB from scratch).
-- **Tests**: Table-driven tests for multiple cases; target 80%+ coverage for service, controller, route packages
-- **Test strategy**: Integration tests with real in-memory SQLite for all happy paths and expected branches. Use `MockPlayerService` only for error branches that cannot be triggered with a healthy database (e.g. simulated connection failures). If a scenario can be exercised with a real database, it must use a real database.
-- **Mock pattern**: `MockPlayerService` uses opt-in function fields — only set the `Func` relevant to the test scenario; unset methods return safe zero-value defaults. Never create a new mock type per test.
-- **Test naming**: `TestRequest{METHOD}{Resource}{Condition}Response{Outcome}`:
-  - **Resource**: explicit endpoint target — `Players`, `PlayerByID`, `PlayerBySquadNumber`
-  - **Condition**: `Existing`, `NonExisting`, `Unknown`, `InvalidParam`, `Mismatch`, `EmptyBody`, `TrailingSlash`, `Validation`, `RetrieveError`, `CreateError`, `UpdateError`, `DeleteError`
-  - **Outcome**: `StatusOK`, `StatusCreated`, `StatusNoContent`, `StatusBadRequest`, `StatusNotFound`, `StatusConflict`, `StatusUnprocessableEntity`, `StatusInternalServerError`, or `Players` / `Player` for body assertions
-  - Examples: `TestRequestGETPlayerByIDExistingResponseStatusOK`, `TestRequestPOSTPlayersEmptyBodyResponseStatusBadRequest`, `TestRequestDELETEPlayerByIDDeleteErrorResponseStatusInternalServerError`
-- **Test godoc**: Each `Test*` function must open with: `// TestFuncName tests that a\n// {METHOD} request to {/path} {condition}\n// returns a {outcome}.`
+- **Tests**: integration tests against real in-memory SQLite; mock only for unreachable error branches (conventions load from `.claude/rules/testing.md`)
 - **Avoid**: ignoring errors, `panic` in library code, global mutable state, `interface{}` without type assertions, complex goroutines for simple CRUD
 
 ## Commands
 
-### Quick Start
-
 ```bash
-go run .            # starts on port 9000 (set STORAGE_PATH to override DB location)
+go run .            # starts on port 9000 (STORAGE_PATH overrides ./storage/players-sqlite3.db)
 go test -v ./... -coverpkg=github.com/nanotaboada/go-samples-gin-restful/service,github.com/nanotaboada/go-samples-gin-restful/controller,github.com/nanotaboada/go-samples-gin-restful/route -covermode=atomic -coverprofile=coverage.out
-go tool cover -html=coverage.out
+swag init           # regenerate Swagger docs in docs/
 ```
 
-**Environment variables:**
-- `STORAGE_PATH` — path to the SQLite database file. Defaults to `./storage/players-sqlite3.db` when unset (local development). Set by Docker Compose to `/storage/players-sqlite3.db` (persistent volume).
-- `GIN_MODE` — `debug` (default locally) or `release` (set by Docker Compose).
+Docker Compose sets `STORAGE_PATH=/storage/players-sqlite3.db` (persistent volume) and `GIN_MODE=release`. Run `/pre-commit` for the full checklist before proposing a commit.
 
-### Commits
-
-Format: `type(scope): description (#issue)` — max 80 chars
-Types: `feat` `fix` `chore` `docs` `test` `refactor` `ci` `perf`
-Example: `feat(api): add player stats endpoint (#42)`
-
-### Releases
-
-Tags follow the format `v{SEMVER}-{PLAYER}` (e.g. `v2.0.0-bobby`). The CD workflow validates the player name against the 26-name list in `CHANGELOG.md` and rejects unknown names. Never suggest a release tag without confirming the player name is in that list.
+**Releases**: tags follow `v{SEMVER}-{PLAYER}` (e.g. `v2.0.0-bobby`). The CD workflow validates the player name against the 26-name list in `CHANGELOG.md` and rejects unknown names. Never suggest a release tag without confirming the player name is in that list.
 
 ## Agent Mode
 
@@ -62,8 +42,8 @@ Tags follow the format `v{SEMVER}-{PLAYER}` (e.g. `v2.0.0-bobby`). The CD workfl
 
 ### Ask before changing
 
-- Database schema (`Player` struct fields) — schema changes require a new goose migration file; breaking changes (column type or column removal) also require updating the seed migrations and must be flagged explicitly
-- Dependencies (`go.mod`)
+- Database schema (`Player` struct fields) and migrations
+- Dependencies (`go.mod`) and the Go version
 - CI/CD configuration (`.github/workflows/`)
 - Docker setup
 - Gin middleware or router configuration
@@ -72,6 +52,7 @@ Tags follow the format `v{SEMVER}-{PLAYER}` (e.g. `v2.0.0-bobby`). The CD workfl
 
 ### Never modify
 
+- `.env` files
 - `go.mod` module path
 - Port configuration (9000)
 - Database type (SQLite)
@@ -79,21 +60,16 @@ Tags follow the format `v{SEMVER}-{PLAYER}` (e.g. `v2.0.0-bobby`). The CD workfl
 
 ### Creating Issues
 
-This project uses Spec-Driven Development (SDD): discuss in Plan mode first, create a GitHub Issue as the spec artifact, then implement. Always offer to draft an issue before writing code. See `.claude/skills/create-issue/SKILL.md` for the feature/bug issue templates.
+This project uses Spec-Driven Development (SDD): discuss in Plan mode first, create a GitHub Issue as the spec artifact, then implement. Always offer to draft an issue before writing code. See the `create-issue` skill.
 
 ### Key workflows
 
-**Add an endpoint**: Define model in `/model/` (if needed) → add service method in `/service/` → create controller handler in `/controller/` → register route in `/route/` → add Swagger comments → add tests → run `swag init` → run pre-commit checks.
+- **Add or change an endpoint**: `change-endpoint` skill
+- **Change the schema or seed data**: `change-data` skill
+- **Upgrade Go or a major dependency**: `upgrade-runtime` skill
+- **Record an architectural decision**: `create-adr` skill
 
-**Modify schema**: Update `Player` struct → add a new goose migration in `/migrations/` → update GORM queries in `/service/` → update controller handlers → fix test assertions → run `swag init` → run `go test ./...`. If the change is breaking (column type or column removal), also update the seed migrations and warn that the existing database must be re-created (`goose down` then `goose up`, or `docker compose down -v`).
-
-**After completing work**: Suggest a branch name (e.g. `feat/add-player-stats`) and a commit message following Conventional Commits including co-author line:
-
-```text
-feat(scope): description (#issue)
-
-Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
-```
+**After completing work**: Propose a branch name (e.g. `feat/123-add-player-stats`) and a commit message following Conventional Commits, ending with the `Co-Authored-By` line Claude Code provides for the model in use. Do not create a branch, commit, or push until the user explicitly approves.
 
 ## Invariants (never change without explicit discussion)
 
@@ -105,9 +81,9 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
 
 ## Architecture Decision Records
 
-Significant architectural decisions are documented in `docs/adr/` (ADR-0001–ADR-0015). Load these before proposing structural changes. When a proposal would change an accepted decision, create a new ADR rather than editing the existing one.
+Significant architectural decisions are documented in `docs/adr/` (ADR-0001–ADR-0015). Load these before proposing structural changes. When a proposal would change an accepted decision, create a new ADR rather than editing the existing one (see the `create-adr` skill).
 
 ## Claude Code
 
 - Run `/pre-commit` to execute the full pre-commit checklist for this project.
-- CLAUDE.md is maintained with the [CLAUDE.md Management plugin](https://claude.com/plugins/claude-md-management).
+- Run `/pre-release` to prepare and tag a release (user-invoked only).

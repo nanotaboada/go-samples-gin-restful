@@ -44,6 +44,12 @@ This project uses famous football player names (A-Z) as release codenames:
 
 ### Added
 
+- Claude Code skills `change-endpoint`, `change-data`, `upgrade-runtime` (latest
+  stable Go in support), and `create-adr` in `.claude/skills/` (#330)
+- Path-scoped Claude Code rule `.claude/rules/testing.md`, loaded only when a
+  test file is read (#330)
+- `permissions.deny` for reading or editing `.env` in `.claude/settings.json`
+  (#330)
 - `.github/workflows/dependabot-auto-merge.yml`: enables GitHub auto-merge
   (squash) on Dependabot pull requests that are not semver-major updates; the
   required `test` check still gates every merge (#331)
@@ -53,6 +59,15 @@ This project uses famous football player names (A-Z) as release codenames:
 
 ### Changed
 
+- `CLAUDE.md` reordered (Overview, Structure, Coding Guidelines, Commands,
+  Agent Mode, Invariants, ADRs, Claude Code) and trimmed to 89 lines; test
+  guidance moved to `.claude/rules/testing.md`, Key workflows reduced to skill
+  pointers (#330)
+- `pre-commit` and `pre-release` moved from `.claude/commands/` to
+  `.claude/skills/`; `pre-release` sets `disable-model-invocation: true` and
+  runs its checks before the release commit (#330)
+- `create-issue` skill points to `.github/ISSUE_TEMPLATE/` and requires
+  approval before creating the issue (#330)
 - `.github/workflows/dependabot-auto-merge.yml`: auto-merge every Dependabot
   pull request, majors included, once the required `test` check passes;
   drop the `dependabot/fetch-metadata` step (#333)
@@ -69,7 +84,16 @@ This project uses famous football player names (A-Z) as release codenames:
 
 ### Fixed
 
+- CodeRabbit steps in `/pre-commit` and `/pre-release` use `coderabbit review
+  --uncommitted --agent`; the previous flags are no longer accepted (#330)
+- `CLAUDE.md` and `/pre-commit` no longer hardcode a model in the
+  `Co-Authored-By` line (#330)
+
 ### Removed
+
+- `Commands > Commits` section of `CLAUDE.md`, duplicated by Invariants and
+  enforced by commitlint (#330)
+- CLAUDE.md Management plugin reference from `CLAUDE.md` (#330)
 
 ---
 
