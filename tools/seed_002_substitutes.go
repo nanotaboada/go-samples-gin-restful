@@ -27,7 +27,10 @@ func main() {
 
 	// data.Connect calls AutoMigrate, which is idempotent — safe to call even
 	// if the schema was already created by seed_001.
-	db := data.Connect(dbPath)
+	db, err := data.Connect(dbPath)
+	if err != nil {
+		log.Fatalf("failed to connect to database: %v", err)
+	}
 
 	players := []model.Player{
 		{

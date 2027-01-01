@@ -32,10 +32,13 @@ func main() {
 
 	// Dependency injection chain: data → service → controller.
 	// Each layer depends only on the abstraction of the layer below it:
-	//   data.Connect  returns *gorm.DB   (concrete, no interface needed at this level)
+	//   data.Connect  returns (*gorm.DB, error) (concrete, no interface needed at this level)
 	//   NewPlayerService wraps *gorm.DB  and exposes PlayerService (interface)
 	//   NewPlayerController wraps PlayerService (interface) — easy to mock in tests
-	db := data.Connect(dsn)
+	db, err := data.Connect(dsn)
+	if err != nil {
+		log.Fatalf("database error: %v", err)
+	}
 	playerService := service.NewPlayerService(db)
 	playerController := controller.NewPlayerController(playerService)
 
