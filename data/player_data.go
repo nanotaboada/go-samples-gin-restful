@@ -3,6 +3,7 @@
 package data
 
 import (
+	"fmt"
 	"log"
 	"time"
 
@@ -29,7 +30,10 @@ import (
 // embedded into the binary at compile time.  goose tracks applied migrations
 // in a goose_db_version table and is idempotent: already-applied migrations
 // are skipped on subsequent startups.
-func Connect(dataSourceName string) *gorm.DB {
+//
+// Returns an error if opening the database, retrieving the underlying sql.DB
+// handle, or running goose migrations fails.
+func Connect(dataSourceName string) (*gorm.DB, error) {
 	// GORM's built-in logger prints slow queries and all SQL statements.
 	// SlowThreshold defines when a query is considered "slow" and logged at
 	// WARN level; queries above this threshold are highlighted in the output.
@@ -50,14 +54,13 @@ func Connect(dataSourceName string) *gorm.DB {
 	db, err := gorm.Open(sqlite.Open(dataSourceName), &gorm.Config{
 		Logger: newLogger,
 	})
-
 	if err != nil {
-		log.Fatal(err)
+		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
 
 	sqlDB, err := db.DB()
 	if err != nil {
-		log.Fatal(err)
+		return nil, fmt.Errorf("failed to get underlying database handle: %w", err)
 	}
 
 	// SQLite does not support concurrent writes; a single open connection
@@ -68,12 +71,14 @@ func Connect(dataSourceName string) *gorm.DB {
 	goose.SetBaseFS(migrations.FS)
 
 	if err := goose.SetDialect("sqlite3"); err != nil {
-		log.Fatal(err)
+		_ = sqlDB.Close()
+		return nil, fmt.Errorf("failed to set goose dialect: %w", err)
 	}
 
 	if err := goose.Up(sqlDB, "."); err != nil {
-		log.Fatal(err)
+		_ = sqlDB.Close()
+		return nil, fmt.Errorf("failed to run migrations: %w", err)
 	}
 
-	return db
+	return db, nil
 }

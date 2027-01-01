@@ -32,7 +32,10 @@ func main() {
 	}
 	log.Println("Removed existing DB (or none existed)")
 
-	db := data.Connect(dbPath)
+	db, err := data.Connect(dbPath)
+	if err != nil {
+		log.Fatalf("failed to connect to database: %v", err)
+	}
 	log.Println("Created DB and applied schema via AutoMigrate")
 
 	players := []model.Player{

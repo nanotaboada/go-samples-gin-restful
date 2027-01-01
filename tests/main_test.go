@@ -43,6 +43,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -72,7 +73,11 @@ var (
 
 func TestMain(main *testing.M) {
 	gin.SetMode(gin.TestMode)
-	testDB = data.Connect("file::memory:?cache=shared")
+	var err error
+	testDB, err = data.Connect("file::memory:?cache=shared")
+	if err != nil {
+		log.Fatalf("failed to connect to test database: %v", err)
+	}
 	// playerService is local - only used to initialize playerController,
 	// then garbage collected
 	playerService := service.NewPlayerService(testDB)

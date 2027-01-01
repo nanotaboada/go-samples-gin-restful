@@ -53,6 +53,10 @@ This project uses famous football player names (A-Z) as release codenames:
 
 ### Changed
 
+- `data.Connect` now returns `(*gorm.DB, error)` instead of calling `log.Fatal`,
+  allowing callers (`main.go`, `tests/main_test.go`, and `tools/seed_*.go`) to
+  handle initialization failures explicitly (#247)
+
 - `.github/workflows/dependabot-auto-merge.yml`: auto-merge every Dependabot
   pull request, majors included, once the required `test` check passes;
   drop the `dependabot/fetch-metadata` step (#333)
